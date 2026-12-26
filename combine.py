@@ -13,7 +13,8 @@ def interval(x):
         k += 1
     return (x[max(k - 1, 0)], x[n - 1 - max(k - 1, 0)]) if n >= 6 else (x[0], x[-1])
 V = collections.defaultdict(list); ONE = collections.defaultdict(list); NS = collections.defaultdict(list); CHK = collections.defaultdict(set)
-for d in sys.argv[1:]:
+DIRS = [d for d in sys.argv[1:] if glob.glob(os.path.join(d, 'results', '*.txt'))]
+for d in DIRS:
     R = collections.defaultdict(dict)
     for f in glob.glob(os.path.join(d, 'results', '*.txt')):
         r, v, t = os.path.basename(f)[:-4].split('.')
@@ -32,7 +33,7 @@ def error(mode):
     same = [abs(st.median(V[(k, v)])) for k in keys for v in ('control', 'on') if k[2] == mode and k[0] != 'range' and (v == 'control' or k[4] >= 65536)]
     return sorted(same)[math.ceil(0.95 * len(same)) - 1] if same else 0.0
 err = {m: error(m) for m in ('hot', 'cold')}
-print(f"{len(sys.argv) - 1} machine(s); error, from 95 % of the comparisons of identical code: hot {100 * err['hot']:.1f} %, cold {100 * err['cold']:.1f} %\n")
+print(f"{len(DIRS)} machine(s); error, from 95 % of the comparisons of identical code: hot {100 * err['hot']:.1f} %, cold {100 * err['cold']:.1f} %\n")
 f = lambda x: f"{100 * st.median(x):+6.1f}% [{100 * interval(x)[0]:+4.0f}..{100 * interval(x)[1]:+4.0f}]"
 print(f"{'op':8}{'type':8}{'mode':6}{'size':>7}{'groups':>7}{'off, ns':>9}   control               look-ahead on")
 for k in keys:
