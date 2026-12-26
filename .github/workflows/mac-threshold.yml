@@ -1,4 +1,5 @@
-# Measures, not a test: runs on this branch only, on several machines as each hosted runner is a noisy virtual M1.
+# Measures, not a test: runs on this branch only, on few machines for long: they are hard to get, and
+# the rounds of a machine are not correlated.
 name: Mac look-ahead threshold
 on:
   push:
@@ -13,11 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        machine: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - name: measure
-        run: OUT="$RUNNER_TEMP/m${{ matrix.machine }}" bash run.sh
+        run: ROUNDS=30 OUT="$RUNNER_TEMP/m${{ matrix.machine }}" bash run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

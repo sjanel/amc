@@ -4,14 +4,14 @@
 #   control  the headers before the fix of erase(first, last): same code for these three operations, it measures the error
 #   off      the current headers (look-ahead from 65 536 groups)
 #   on       the same with the look-ahead from 4 096 groups
-# Environment: ROUNDS (6), PASSES (3), CXX (c++), OUT, TYPES. Written for the bash 3.2 of macOS.
+# Environment: ROUNDS (6, a multiple of 3), RANGE (set: also erase(first, last), with TYPES="... flat32"), PASSES (3), CXX (c++), OUT, TYPES. Written for the bash 3.2 of macOS.
 set -euo pipefail
 ROUNDS=${ROUNDS:-6}
 PASSES=${PASSES:-3}
 CXX=${CXX:-c++}
 OUT=${OUT:-$HOME/amc-mac-runners-run}
 VERSIONS="control off on"
-TYPES=${TYPES:-"u32 u64 string flat32"}
+TYPES=${TYPES:-"u32 u64 string"}
 
 die() {
   echo "error: $*" >&2

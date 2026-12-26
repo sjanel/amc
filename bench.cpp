@@ -80,9 +80,9 @@ template <class M, bool kFlat> static void runAll(const char* type, int passes, 
     for (std::size_t i = 0; i < keys.size(); ++i) m->try_emplace(keys[i], static_cast<T>(i));
     return m;
   };
-  // 2^12 to 2^16 groups in the index of the dense maps (at most 9 elements per group)
+  // 2^13 to 2^16 groups in the index of the dense maps (at most 9 elements per group)
   const std::vector<std::size_t> sizes = kFlat ? std::vector<std::size_t>{10000, 98304}
-                                               : std::vector<std::size_t>{24576, 49152, 98304, 140000, 160000, 196608, 280000, 393216};
+                                               : std::vector<std::size_t>{49152, 98304, 140000, 160000, 196608, 280000, 393216};
   for (const std::size_t n : sizes) {
     // about 96 MB of tables: beyond any L2 cache
     const std::size_t nbCold = std::min<std::size_t>(64, std::max<std::size_t>(3, (std::size_t{96} << 20U) / (n * (elemBytes + 6U))));
@@ -97,13 +97,15 @@ template <class M, bool kFlat> static void runAll(const char* type, int passes, 
       const char* mode = cold ? "cold" : "hot";
       const std::size_t nb = cold ? nbCold : 1;
       const auto copyA = [&](std::size_t i) { w[i].reset(); w[i].reset(new M(*a[i])); };
-      std::vector<std::pair<typename M::const_iterator, typename M::const_iterator>> middle(nb);
-      r.measure("range", n, mode, nb, slots, static_cast<double>(n / 4U * 2U), [&](std::size_t i) {
-        copyA(i);
-        const auto q = static_cast<std::ptrdiff_t>(n / 4U);
-        middle[i].first = std::next(w[i]->cbegin(), q);
-        middle[i].second = std::next(middle[i].first, 2 * q);
-      }, [&](std::size_t i) { w[i]->erase(middle[i].first, middle[i].second); return static_cast<u64>(w[i]->size()); });
+      if (std::getenv("RANGE") != nullptr) {  // erase(first, last): measured on the first machine, off by default
+        std::vector<std::pair<typename M::const_iterator, typename M::const_iterator>> middle(nb);
+        r.measure("range", n, mode, nb, slots, static_cast<double>(n / 4U * 2U), [&](std::size_t i) {
+          copyA(i);
+          const auto q = static_cast<std::ptrdiff_t>(n / 4U);
+          middle[i].first = std::next(w[i]->cbegin(), q);
+          middle[i].second = std::next(middle[i].first, 2 * q);
+        }, [&](std::size_t i) { w[i]->erase(middle[i].first, middle[i].second); return static_cast<u64>(w[i]->size()); });
+      }
       if (kFlat) continue;
       r.measure("eraseif", n, mode, nb, slots, static_cast<double>(n), copyA, [&](std::size_t i) {
         return static_cast<u64>(erase_if(*w[i], [](const auto& kv) { return ((static_cast<u32>(kv.second) * 2654435761U) >> 31U) != 0U; }));
