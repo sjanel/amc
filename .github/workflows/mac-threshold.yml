@@ -1,0 +1,37 @@
+# Measures, not a test: runs on this branch only, on several machines as each hosted runner is a noisy virtual M1.
+name: Mac look-ahead threshold
+on:
+  push:
+    branches: [bench/mac-threshold]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v5
+      - name: measure
+        run: OUT="$RUNNER_TEMP/m${{ matrix.machine }}" bash run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m${{ matrix.machine }}
+          path: |
+            ${{ runner.temp }}/m${{ matrix.machine }}/results
+            ${{ runner.temp }}/m${{ matrix.machine }}/system.txt
+  combine:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: runs
+      - run: python3 combine.py runs/* | tee -a "$GITHUB_STEP_SUMMARY"; head -20 runs/*/system.txt
